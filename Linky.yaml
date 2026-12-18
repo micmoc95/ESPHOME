@@ -1,0 +1,105 @@
+esphome:
+  name: linky
+  friendly_name: Linky
+
+esp32:
+  board: esp32dev
+
+# Enable logging
+logger:
+  level: DEBUG
+
+# Enable Home Assistant API
+api:
+  encryption:
+    key: "kbZDxO0mrr8ke3L7Qmt4Z19J1fz2J6P+OSfGHQdrQEM="
+
+ota:
+  password: "86915c85b69dc98eb6488407e32876e6"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+  # Enable fallback hotspot (captive portal) in case wifi connection fails
+  ap:
+    ssid: "Linky Fallback Hotspot"
+    password: "mO9DqgZms3ut"
+
+captive_portal:
+
+uart:
+  id: uart_bus
+  rx_pin: GPIO2
+  tx_pin: GPIO1
+  baud_rate: 1200
+  parity: EVEN
+  data_bits: 7
+
+teleinfo:
+  id: myteleinfo
+  update_interval: 60s
+  historical_mode: true
+
+sensor:
+  - platform: teleinfo
+    tag_name: "ADSC" #Adresse Secondaire du Compteur
+    name: "linky-ADSC"
+    unit_of_measurement: ""
+    icon: mdi:eye
+    teleinfo_id: myteleinfo
+ 
+  - platform: teleinfo
+    tag_name: "PREF" #Puissance app. de référence
+    name: "linky-Intensité-souscrite"
+    unit_of_measurement: "kVA"
+    icon: mdi:information
+    teleinfo_id: myteleinfo
+    
+  - platform: teleinfo
+    tag_name: "EAST" #Energie active soutirée totale
+    name: "linky-Index-Wh"
+    unit_of_measurement: "Wh"
+    icon: mdi:home-analytics
+    teleinfo_id: myteleinfo
+
+  - platform: teleinfo
+    tag_name: "EAST" #Energie active soutirée totale calcul kWh
+    name: "linky-Index-kWh"
+    unit_of_measurement: "kWh"
+    icon: mdi:home-analytics
+    accuracy_decimals: 2
+    filters:
+      - multiply: 0.001
+    teleinfo_id: myteleinfo
+
+  - platform: teleinfo
+    tag_name: "SINSTS" #Puissance app. Instantanée soutirée
+    name: "linky-Puissance"
+    unit_of_measurement: "VA"
+    icon: mdi:flash
+    teleinfo_id: myteleinfo
+
+  - platform: teleinfo
+    tag_name: "SINSTS" #Puissance app. Instantanée soutirée
+    name: "linky-puissance-apparente-kva"
+    unit_of_measurement: "kVA"
+    icon: mdi:flash
+    accuracy_decimals: 1
+    filters:
+      - multiply: 0.001
+    teleinfo_id: myteleinfo    
+
+  - platform: teleinfo
+    tag_name: "EAIT" #Energie active injectée totale
+    name: "linky-energie-active-injectee-totale-Wh"
+    unit_of_measurement: "Wh"
+    icon: mdi:flash
+    teleinfo_id: myteleinfo
+
+  - platform: teleinfo
+    tag_name: "SINSTI" #Puissance app. Instantanée injectée
+    name: "linky-puissance-apparente-intantanee-injectee"
+    unit_of_measurement: "VA"
+    icon: mdi:flash
+    teleinfo_id: myteleinfo

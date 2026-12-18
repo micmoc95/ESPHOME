@@ -1,0 +1,139 @@
+esphome:
+  name: hydromotrix
+  friendly_name: Hydromotrix
+ 
+esp32:
+  board: esp32dev
+
+ota:
+  password: "48a023d144c2d7b31eb3cf870e047050"
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+external_components:
+  - source: components
+
+logger:
+  baud_rate: 0
+  level: DEBUG
+  logs:
+    sensor: DEBUG
+    text_sensor: DEBUG
+
+sensor:
+  - platform: homeassistant
+    id: temperature_salon
+    entity_id: sensor.temperature_humidity_sensor_ee18_temperature
+    unit_of_measurement: "°C"
+    filters:
+      - filter_out: nan
+      - heartbeat: 60s
+        
+  - platform: homeassistant
+    id: temperature_exterieure
+    entity_id: sensor.temperature_humidity_sensor_aa5c_temperature
+    unit_of_measurement: "°C"
+    filters:
+      - filter_out: nan
+      - heartbeat: 60s
+
+  - platform: heat_curve_climate
+    name: "Consigne chaudière"
+    unit_of_measurement: "°C"
+    type: WATERTEMP
+
+  - platform: heat_curve_climate
+    name: "Réglage chaudière"
+    unit_of_measurement: "%"
+    icon: mdi:gauge
+    type: SETPOINT
+
+  - platform: heat_curve_climate
+    name: "Erreur régulation"
+    unit_of_measurement: "K"
+    type: ERROR
+
+  - platform: heat_curve_climate
+    name: "Delta température extérieure"
+    unit_of_measurement: "K"
+    type: DELTA
+
+  - platform: heat_curve_climate
+    name: "Terme intégral"
+    unit_of_measurement: "K"
+    type: INTEGRAL
+
+  - platform: heat_curve_climate
+    name: "Terme proportionnel"
+    unit_of_measurement: "K"
+    type: PROPORTIONAL
+
+climate:
+  - platform: heat_curve_climate
+    id: boiler_climate
+    name: "Chaudière Hydromotrix"
+    sensor: temperature_salon
+    outdoor_sensor: temperature_exterieure
+    default_target_temperature: 19
+    output: boiler_cmd
+    visual:
+      min_temperature: 7
+      max_temperature: 25
+      temperature_step: 0.1
+    control_parameters:
+      heat_factor: 1.65
+      offset: 21.5
+      kp: 5
+      ki: 0.0005
+    output_parameters:
+      minimum_output: 0.1
+      output_factor: 1.9
+      output_offset: -41
+      
+output:
+  - platform: frisquet_boiler
+    pin: 5
+    id: boiler_cmd
+    boiler_id: 03B9
+
+switch:
+  - platform: heat_curve_climate
+    name: "Heat Required"
+    restore_mode: RESTORE_DEFAULT_OFF
+
+api:
+  encryption:
+    key: "GUJXQrKaH6Wkk7aMCqKUPKdt7udK4ATHr1zX+s7BOlE="
+  services:
+    - service: set_boiler_setpoint
+      variables:
+        setpoint: int
+      then:
+        - output.set_level:
+            id: boiler_cmd
+            level: !lambda 'return setpoint / 100.0;'
+
+    - service: set_boiler_mode
+      variables:
+        mode: int
+      then:
+        - boiler.set_mode:
+            id: boiler_cmd
+            mode: !lambda 'return mode;'
+            
+    - service: set_control_parameters
+      variables:
+        heat_factor: float
+        offset: float
+        kp: float
+        ki: float
+      then:
+        - climate.heat_curve.set_control_parameters:
+            id: boiler_climate
+            heat_factor: !lambda 'return heat_factor;'
+            offset: !lambda 'return offset;'
+            kp: !lambda 'return kp;'
+            ki: !lambda 'return ki;'
+        - climate.heat_curve.reset_integral_term: boiler_climate
